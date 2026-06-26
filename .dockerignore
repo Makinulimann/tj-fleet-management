@@ -1,0 +1,16 @@
+.git
+.gitignore
+.env
+.env.*
+*.exe
+server_test
+C:\Users\*
+/C:/Users/*
+/C:\Users\*
+*.log
+brain/
+*tasks/
+*.json
+!go.mod
+!go.sum
+!bin/

@@ -1,0 +1,217 @@
+{
+	"info": {
+		"name": "TransJakarta Fleet Management",
+		"description": "API collection for testing the TransJakarta Fleet Management REST endpoints.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Health Check",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{base_url}}/health",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"health"
+					]
+				},
+				"description": "Checks the status of the API server and its connection readiness."
+			},
+			"response": []
+		},
+		{
+			"name": "Get Latest Location - Success",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{base_url}}/vehicles/{{vehicle_id}}/location",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"vehicles",
+						"{{vehicle_id}}",
+						"location"
+					]
+				},
+				"description": "Retrieves the most recent telemetry location record for a specific vehicle."
+			},
+			"response": []
+		},
+		{
+			"name": "Get Latest Location - Not Found (404)",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{base_url}}/vehicles/NONEXIST/location",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"vehicles",
+						"NONEXIST",
+						"location"
+					]
+				},
+				"description": "Attempts to retrieve telemetry for a non-existent vehicle, returning 404 Not Found."
+			},
+			"response": []
+		},
+		{
+			"name": "Get Location History - Success",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{base_url}}/vehicles/{{vehicle_id}}/history?start={{start_time}}&end={{end_time}}",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"vehicles",
+						"{{vehicle_id}}",
+						"history"
+					],
+					"query": [
+						{
+							"key": "start",
+							"value": "{{start_time}}",
+							"description": "Start Unix timestamp"
+						},
+						{
+							"key": "end",
+							"value": "{{end_time}}",
+							"description": "End Unix timestamp"
+						}
+					]
+				},
+				"description": "Retrieves location history for a specific vehicle within a range of unix timestamps."
+			},
+			"response": []
+		},
+		{
+			"name": "Get Location History - Start > End (400)",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{base_url}}/vehicles/{{vehicle_id}}/history?start={{end_time}}&end={{start_time}}",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"vehicles",
+						"{{vehicle_id}}",
+						"history"
+					],
+					"query": [
+						{
+							"key": "start",
+							"value": "{{end_time}}",
+							"description": "Start Unix timestamp (larger value)"
+						},
+						{
+							"key": "end",
+							"value": "{{start_time}}",
+							"description": "End Unix timestamp (smaller value)"
+						}
+					]
+				},
+				"description": "Tests validation where start timestamp is greater than end timestamp, expecting 400 Bad Request."
+			},
+			"response": []
+		},
+		{
+			"name": "Get Location History - Invalid Parameter Type (400)",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{base_url}}/vehicles/{{vehicle_id}}/history?start=invalid_timestamp&end={{end_time}}",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"vehicles",
+						"{{vehicle_id}}",
+						"history"
+					],
+					"query": [
+						{
+							"key": "start",
+							"value": "invalid_timestamp",
+							"description": "Non-numeric start parameter"
+						},
+						{
+							"key": "end",
+							"value": "{{end_time}}",
+							"description": "End Unix timestamp"
+						}
+					]
+				},
+				"description": "Tests validation where a query parameter is non-numeric, expecting 400 Bad Request."
+			},
+			"response": []
+		},
+		{
+			"name": "Get Location History - Empty Array",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{base_url}}/vehicles/NONEXIST/history?start={{start_time}}&end={{end_time}}",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"vehicles",
+						"NONEXIST",
+						"history"
+					],
+					"query": [
+						{
+							"key": "start",
+							"value": "{{start_time}}",
+							"description": "Start Unix timestamp"
+						},
+						{
+							"key": "end",
+							"value": "{{end_time}}",
+							"description": "End Unix timestamp"
+						}
+					]
+				},
+				"description": "Retrieves location history for a non-existent vehicle ID, expecting 200 OK with empty list []."
+			},
+			"response": []
+		}
+	],
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:8080",
+			"type": "string"
+		},
+		{
+			"key": "vehicle_id",
+			"value": "B1234XYZ",
+			"type": "string"
+		},
+		{
+			"key": "start_time",
+			"value": "1782476000",
+			"type": "string"
+		},
+		{
+			"key": "end_time",
+			"value": "1782488000",
+			"type": "string"
+		}
+	]
+}

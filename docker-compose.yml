@@ -1,0 +1,117 @@
+
+
+services:
+  # --- Infrastructure ---
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: tj_postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: tj_fleet
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+
+  mqtt:
+    image: eclipse-mosquitto:2
+    container_name: tj_mqtt
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./mosquitto.conf:/mosquitto/config/mosquitto.conf
+    healthcheck:
+      test: ["CMD-SHELL", "mosquitto_sub -t '$$SYS/#' -C 1 -W 3 || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: tj_rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+      start_period: 60s
+
+  # --- Application Services ---
+
+  server:
+    build:
+      context: .
+      target: server
+    container_name: tj_server
+    ports:
+      - "8080:8080"
+    environment:
+      APP_PORT: "8080"
+      APP_ENV: "development"
+      DATABASE_URL: "postgres://postgres:postgres@postgres:5432/tj_fleet?sslmode=disable"
+      MQTT_BROKER: "tcp://mqtt:1883"
+      MQTT_CLIENT_ID: "tj_fleet_server"
+      MQTT_TOPIC: "/fleet/vehicle/+/location"
+      RABBITMQ_URL: "amqp://guest:guest@rabbitmq:5672/"
+      RABBITMQ_QUEUE: "geofence_alerts"
+      RABBITMQ_EXCHANGE: "fleet.events"
+      RABBITMQ_ROUTING_KEY: "geofence.entry"
+      GEOFENCE_LATITUDE: "-6.2088"
+      GEOFENCE_LONGITUDE: "106.8456"
+      GEOFENCE_RADIUS_METERS: "50"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mqtt:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: .
+      target: worker
+    container_name: tj_worker
+    environment:
+      RABBITMQ_URL: "amqp://guest:guest@rabbitmq:5672/"
+      RABBITMQ_QUEUE: "geofence_alerts"
+      RABBITMQ_EXCHANGE: "fleet.events"
+      RABBITMQ_ROUTING_KEY: "geofence.entry"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+
+  publisher:
+    build:
+      context: .
+      target: publisher
+    container_name: tj_publisher
+    environment:
+      MQTT_BROKER: "tcp://mqtt:1883"
+      GEOFENCE_LATITUDE: "-6.2088"
+      GEOFENCE_LONGITUDE: "106.8456"
+      GEOFENCE_RADIUS_METERS: "50"
+    depends_on:
+      mqtt:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata:
